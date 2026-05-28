@@ -1,0 +1,449 @@
+You are an expert embedded C++ / PlatformIO developer.
+
+Create a complete ESP32 PlatformIO project that reproduces the exact firmware described below. Do not make a simplified version. Do not create a different UI. Do not change the pin mapping, state names, timing values, colors, or behavior. The goal is to generate the same project logic, same structure, same visual style, and same runtime behavior as the reference firmware.
+
+Project name:
+ESP32-C6 CyberPet Smartwatch Display
+
+Target board:
+ESP32-C6 Super Mini using Arduino framework in PlatformIO.
+
+Required hardware:
+1. ESP32-C6 Super Mini
+2. 1.28 inch round GC9A01 TFT display, 240x240
+3. BMP280 temperature sensor over I2C
+4. INMP441 I2S microphone
+5. Optional Wi-Fi for NTP time sync
+6. Status LED on GPIO 15
+
+Required libraries:
+- Arduino.h
+- Arduino_GFX_Library
+- Adafruit_BMP280
+- WiFi.h
+- Wire.h
+- driver/i2s.h
+- esp_idf_version.h
+- time.h
+
+Also create and use a separate config.h file for:
+- WIFI_SSID
+- WIFI_PASSWORD
+- CLOCK_TZ
+
+Use this exact pin mapping:
+
+Status LED:
+- STATUS_LED = GPIO 15
+
+GC9A01 TFT display:
+- SCLK = GPIO 4
+- MOSI = GPIO 6
+- DC   = GPIO 2
+- CS   = GPIO 7
+- RST  = GPIO 1
+- SPI frequency = 20 MHz
+
+BMP280 I2C:
+- SDA = GPIO 19
+- SCL = GPIO 20
+- Primary address = 0x76
+- Secondary fallback address = 0x77
+- I2C clock = 100 kHz
+- BMP280 chip ID = 0x58
+- Chip ID register = 0xD0
+
+INMP441 I2S microphone:
+- BCLK = GPIO 21
+- WS   = GPIO 22
+- DIN  = GPIO 23
+- I2S port = I2S_NUM_0
+- Sample rate = 16000
+- Sample count = 256
+- 32-bit samples
+- Left channel only
+- Use ESP-IDF version check:
+  - ESP_IDF_VERSION_MAJOR >= 5 should use I2S_COMM_FORMAT_STAND_I2S
+  - Older versions should use I2S_COMM_FORMAT_I2S
+
+Display requirements:
+- Use Arduino_GFX_Library.
+- Create:
+  - Arduino_ESP32SPI bus
+  - Arduino_GC9A01 display object
+  - Arduino_Canvas 240x240 frame buffer
+- Screen size must be 240x240.
+- Center must be CX = 120, CY = 120.
+- Use double-buffered drawing via Arduino_Canvas and flush every frame.
+- Target frame time must be 40 ms, approximately 25 FPS.
+
+Create a polished cyber gadget color palette using 16-bit RGB565 constants:
+- dark background
+- panel dark
+- shadow
+- white
+- dim gray
+- amber
+- amber dim
+- cyan
+- cyan dim
+- green
+- red
+- orange
+- yellow
+- blue dark
+- blue
+
+The UI must look like a futuristic round smartwatch cyberpet:
+1. Circular dark background
+2. Outer watch ring
+3. Animated second ring / moving arc dots
+4. Scanlines
+5. Floating particles
+6. Status bar at the top
+7. Wi-Fi/NTP icon
+8. Tiny mood icon
+9. Fake battery icon
+10. Central cyber pet frame
+11. Animated robot pet
+12. Speech bubble
+13. Left vertical temperature gauge
+14. Right vertical microphone gauge
+15. Bottom digital clock and date panel
+
+Important drawing structure:
+Implement drawing as many small helper functions, not one giant function.
+
+Required drawing/helper functions:
+- logLine()
+- degToRad()
+- polarX()
+- polarY()
+- ringX()
+- ringY()
+- drawText()
+- drawArcDots()
+- compileTimeEpoch()
+- clockElapsedMs()
+- currentEpoch()
+- smoothSecond()
+- wifiCredentialsPresent()
+- currentEmotion()
+- speechText()
+- emotionColor()
+- failBlink()
+- setupDisplay()
+- petStateName()
+- envSensorName()
+- clearEnvSensor()
+- readBmx280ChipId()
+- scanI2cBus()
+- configureBmx280()
+- setupEnvSensor()
+- setupI2sMic()
+- setupSensors()
+- readEnvSensor()
+- readI2sMic()
+- logSensors()
+- updateSensors()
+- drawScanlines()
+- drawParticles()
+- drawBackground()
+- drawOuterWatchRing()
+- drawWifiIcon()
+- drawBatteryIcon()
+- drawTinyMoodIcon()
+- drawStatusBar()
+- drawIconHeart()
+- drawIconSignal()
+- drawMiniMeter()
+- drawMiniMeters()
+- drawCornerBracket()
+- drawPetFrame()
+- drawPetEyes()
+- drawFoodIcon()
+- drawDropIcon()
+- drawSnowIcon()
+- drawListeningWaves()
+- drawHeatShimmer()
+- drawSweatDrops()
+- drawBubbleIcon()
+- drawCyberPet()
+- drawScaledCyberPet()
+- drawSpeechBubble()
+- drawVerticalGauge()
+- drawSensorWidgets()
+- drawDigitalTime()
+- drawBootFrame()
+- drawStartupAnimation()
+- setupTime()
+- selectPetState()
+- updatePet()
+- drawWatchFace()
+- setup()
+- loop()
+
+Create a custom ScaledGFX class:
+- It must inherit from Arduino_GFX.
+- It must take a target Arduino_GFX pointer, scale factor, anchorX, anchorY.
+- It must override:
+  - begin()
+  - writePixelPreclipped()
+  - writeFastHLine()
+  - writeFastVLine()
+  - writeFillRectPreclipped()
+  - writeLine()
+- It must scale all coordinates around the anchor point.
+- Use this to draw the cyber pet at 90% scale around CX and Y=120.
+- Create:
+  ScaledGFX petFrame(displayFrame, 0.90f, CX, 120);
+
+Required enum types:
+PetState:
+- PET_IDLE
+- PET_HAPPY
+- PET_SLEEPY
+- PET_ALERT
+- PET_HOT
+- PET_COLD
+- PET_LISTENING
+- PET_SURPRISED
+
+PetEmotion:
+- EMO_IDLE
+- EMO_HAPPY
+- EMO_HUNGRY
+- EMO_SLEEPY
+- EMO_ALERT
+- EMO_HOT
+- EMO_COLD
+- EMO_LISTENING
+- EMO_SURPRISED
+
+TextAlign:
+- ALIGN_LEFT
+- ALIGN_CENTER
+- ALIGN_RIGHT
+
+EnvSensorKind:
+- ENV_NONE
+- ENV_BMP280
+
+Required structs:
+ClockState:
+- time_t baseEpoch
+- uint32_t baseMillis
+- bool ntpSynced
+
+PetStatus:
+- int mood initialized to 76
+- int energy initialized to 88
+- int signal initialized to 62
+- PetState state initialized to PET_IDLE
+- uint32_t lastMoodTick
+- uint32_t lastStateChange
+
+SensorStatus:
+- EnvSensorKind envKind initialized to ENV_NONE
+- bool envOnline
+- uint8_t envAddress
+- uint8_t envChipId
+- bool micOnline
+- bool micReadOk
+- float temperatureC initialized to NAN
+- float soundRaw
+- float soundLevel
+- float soundPrevious
+- uint32_t lastEnvRead
+- uint32_t lastSensorLog
+- uint32_t surpriseUntil
+
+Pet behavior:
+- The pet has mood, energy, and signal values.
+- Every 1200 ms:
+  - energy slowly decreases
+  - signal randomly changes
+  - mood drifts based on energy and signal
+  - if energy drops below 10, reset energy to 85 and boost mood
+- Reactive states must override normal states:
+  1. If current time is before surpriseUntil, state = PET_SURPRISED
+  2. Else if microphone is online, read OK, and soundLevel > 28, state = PET_LISTENING
+  3. Else if BMP280 temperature > 30°C, state = PET_HOT
+  4. Else if BMP280 temperature < 18°C, state = PET_COLD
+- If not reactive:
+  - if signal < 18, state = PET_ALERT
+  - else if energy < 35, state = PET_SLEEPY
+  - else if mood > 62, state = PET_HAPPY
+  - else PET_IDLE
+- Non-reactive state should update after leaving a reactive state or after 7000 ms.
+- State changes must be printed to Serial as:
+  selected pet state: PET_STATE_NAME
+
+Emotion mapping:
+- PET_SURPRISED => EMO_SURPRISED
+- PET_LISTENING => EMO_LISTENING
+- PET_HOT => EMO_HOT
+- PET_COLD => EMO_COLD
+- low signal or PET_ALERT => EMO_ALERT
+- low energy or PET_SLEEPY => EMO_SLEEPY
+- energy below 50 => EMO_HUNGRY
+- high mood or PET_HAPPY => EMO_HAPPY
+- otherwise EMO_IDLE
+
+Speech bubble text:
+- SURPRISED: "WHAT?!"
+- LISTENING: "LISTENING"
+- HOT: "TOO HOT!"
+- COLD: "COLD..."
+- ALERT: "SIGNAL LOW"
+- SLEEPY: "SLEEPY"
+- HUNGRY: "HUNGRY"
+- HAPPY: "COMFY"
+- NTP synced: "SYNCED"
+- otherwise: "ONLINE"
+
+Sensor behavior:
+BMP280:
+- Start Wire on SDA 19 and SCL 20.
+- Set I2C clock to 100 kHz.
+- Scan I2C bus and print detected addresses.
+- Try BMP280 at 0x76 first, then 0x77.
+- Read chip ID manually from register 0xD0 before calling bmp280.begin().
+- Only accept chip ID 0x58.
+- If detected and initialized, set envOnline true and store address/chip ID.
+- Read temperature every 2000 ms.
+- Reject invalid readings below -40°C or above 85°C.
+- Log temperature every 2000 ms.
+
+INMP441:
+- Install I2S driver.
+- Set I2S pins.
+- Read I2S samples each frame.
+- Convert 32-bit slot to 24-bit sample using sample >> 8.
+- Calculate RMS.
+- Convert RMS into raw sound level using logarithmic scaling:
+  rawLevel = constrain((log10f(rms + 1.0f) - 3.5f) * 33.0f, 0.0f, 100.0f)
+- Smooth sound level:
+  soundLevel = soundLevel * 0.82 + rawLevel * 0.18
+- If rawLevel > 72 and rawLevel - previousSoundLevel > 22:
+  surpriseUntil = now + 2000 ms
+
+Time behavior:
+- Use compile time as fallback.
+- Parse __DATE__ and __TIME__ into epoch.
+- Use CLOCK_TZ from config.h.
+- If Wi-Fi credentials exist, connect to Wi-Fi for up to 12 seconds.
+- If connected, call configTzTime with:
+  - pool.ntp.org
+  - time.nist.gov
+  - time.google.com
+- Try NTP for up to 12 seconds.
+- If synced, update baseEpoch/baseMillis and set ntpSynced true.
+- If not synced, keep compile-time fallback.
+- Digital time must display HH:MM:SS and date YYYY-MM-DD.
+- Draw time at the bottom in a rounded panel.
+- Draw time twice with 1 pixel offset to make it look bold.
+
+Startup behavior:
+- setup() must:
+  - initialize status LED
+  - start Serial at 115200
+  - wait briefly for Serial
+  - print blank line and "cyberpet boot"
+  - randomSeed using esp_random()
+  - setup display
+  - run startup animation
+  - setup time
+  - select PET_IDLE
+- Startup animation must display:
+  - "CYBERPET OS"
+  - "CHECKING SENSORS"
+  - "TEMP ONLINE" or "TEMP --"
+  - "MIC ONLINE" or "MIC --"
+  - alternating "PET SENSES READY" and "PET CORE ONLINE"
+- During startup, initialize sensors inside the animation.
+
+Loop behavior:
+- loop() must run at 25 FPS using TARGET_FRAME_MS = 40.
+- If frame interval has not elapsed, delay(1) and return.
+- Every frame:
+  - updateSensors()
+  - updatePet()
+  - drawWatchFace()
+  - blink STATUS_LED every 500 ms
+
+drawWatchFace() must call in this order:
+1. drawBackground()
+2. drawOuterWatchRing()
+3. drawPetFrame()
+4. drawScaledCyberPet()
+5. drawSpeechBubble()
+6. drawStatusBar()
+7. drawSensorWidgets()
+8. drawDigitalTime()
+9. frame->flush()
+
+Cyber pet visual requirements:
+- The pet is a cute futuristic robot inside a rounded rectangular cyber frame.
+- It must animate differently for each emotion:
+  - IDLE: calm face, cyan mouth
+  - HAPPY: happy eyes, heart icon, bouncing movement
+  - HUNGRY: flat hungry eyes, food icon
+  - SLEEPY: sleepy eyes, Z icons
+  - ALERT: red angry/alert eyes, warning triangle
+  - HOT: sweat drops, heat shimmer, orange/red glow
+  - COLD: snowflake icon, shaking motion, cyan theme
+  - LISTENING: shifted side pose, large right ear, sound waves entering from side, hand-to-ear gesture
+  - SURPRISED: big white eyes, red pupils, question mark/surprise styling
+- Listening mode is important: it must visibly show the pet listening from the side with waves coming toward the ear.
+- Hot and cold modes must react to BMP280 temperature.
+- Listening and surprised modes must react to INMP441 sound level.
+- Use only primitive drawing commands from Arduino_GFX: circles, rectangles, round rectangles, lines, pixels, triangles, text.
+
+Files to generate:
+1. platformio.ini
+2. src/main.cpp
+3. include/config.h
+
+platformio.ini requirements:
+- Arduino framework
+- ESP32-C6 compatible board
+- Serial monitor speed 115200
+- Include required libraries:
+  - Arduino_GFX_Library
+  - Adafruit BMP280 Library
+  - Adafruit Unified Sensor if needed by BMP280
+- Enable USB CDC if needed for ESP32-C6 serial.
+- Use suitable build flags for ESP32-C6 Arduino.
+
+config.h requirements:
+- Use include guards or #pragma once.
+- Define empty Wi-Fi credentials by default:
+  #define WIFI_SSID ""
+  #define WIFI_PASSWORD ""
+- Define a global timezone string suitable for Pakistan by default:
+  #define CLOCK_TZ "PKT-5"
+- Add comments showing that users can change CLOCK_TZ for their local timezone.
+
+Important constraints:
+- Do not rename the major functions.
+- Do not change enum names.
+- Do not change pin values.
+- Do not change timing values.
+- Do not change sensor thresholds.
+- Do not replace Arduino_GFX with TFT_eSPI.
+- Do not remove the ScaledGFX class.
+- Do not remove the canvas framebuffer.
+- Do not simplify the UI.
+- Do not create a basic pet face only; the UI must be full smartwatch cyberpet style.
+- Do not use blocking delays in the main loop except delay(1) for frame pacing.
+- Keep all rendering in src/main.cpp.
+- The final code must compile in PlatformIO for ESP32-C6.
+
+After generating the project, provide:
+1. Complete platformio.ini
+2. Complete include/config.h
+3. Complete src/main.cpp
+4. Wiring summary
+5. Upload command:
+   pio run -t upload
